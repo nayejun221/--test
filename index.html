@@ -3965,24 +3965,52 @@ $('chatInput')?.addEventListener('keydown', e => {
   }
 });
 
-/* ───────────── 지도 렌더링 (수단별 실제 궤적: 버스실도로·지하철선로·도보·택시) ───────────── */
+/* ───────────── 지도 렌더링 (null 방어 + 안정화 버전) ───────────── */
+function ensureLeafletReady() {
+  if (typeof L === 'undefined') return null;
+  const mapEl = document.getElementById('homeMap');
+  if (!mapEl) return null;
+
+  if (!homeLeaflet) {
+    homeLeaflet = L.map('homeMap', {
+      zoomControl: false,
+      attributionControl: false
+    }).setView([37.5326, 126.990], 11);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(homeLeaflet);
+  }
+
+  if (!routeLayersGroup) {
+    routeLayersGroup = L.layerGroup().addTo(homeLeaflet);
+  }
+
+  return homeLeaflet;
+}
+
 function initHomeMap() {
-  if (!$('homeMap') || typeof L === 'undefined') return;
-  homeLeaflet = L.map('homeMap', { zoomControl: false, attributionControl: false }).setView([37.5326, 126.990], 11);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-  attribution: '&copy; OpenStreetMap &copy; CARTO',
-  subdomains: 'abcd',
-  maxZoom: 20
-}).addTo(homeLeaflet);
+  const map = ensureLeafletReady();
+  if (!map) return;
+  setTimeout(() => {
+    if (homeLeaflet) homeLeaflet.invalidateSize();
+  }, 150);
 }
 
 let mapRenderToken = 0;
 
 async function updateHomeMap() {
-  if (!homeLeaflet || !places.start || !places.end) return;
+  const map = ensureLeafletReady();
+  if (!map || !places.start || !places.end) return;
+  map.invalidateSize();
+
   const currentToken = ++mapRenderToken;
 
-  homeMarkers.forEach(m => homeLeaflet.removeLayer(m));
+  homeMarkers.forEach(m => {
+    try { map.removeLayer(m); } catch {}
+  });
   homeMarkers = [];
   if (routeLayersGroup) routeLayersGroup.clearLayers();
 
@@ -3993,8 +4021,8 @@ async function updateHomeMap() {
   const sClean = cleanPlaceName(places.start.name);
   const eClean = cleanPlaceName(places.end.name);
 
-  homeMarkers.push(L.marker([places.start.y, places.start.x], { icon: startDot }).addTo(homeLeaflet).bindPopup(`출발: ${sClean}`));
-  homeMarkers.push(L.marker([places.end.y, places.end.x], { icon: endDot }).addTo(homeLeaflet).bindPopup(`도착: ${eClean}`));
+  homeMarkers.push(L.marker([places.start.y, places.start.x], { icon: startDot }).addTo(map).bindPopup(`출발: ${sClean}`));
+  homeMarkers.push(L.marker([places.end.y, places.end.x], { icon: endDot }).addTo(map).bindPopup(`도착: ${eClean}`));
 
   const allBounds = [[places.start.y, places.start.x], [places.end.y, places.end.x]];
 
@@ -4018,21 +4046,16 @@ async function updateHomeMap() {
       coords.forEach(c => allBounds.push(c));
 
       let style = { color: '#ffb918', weight: 5, opacity: 0.92 };
-      if (seg.mode === 'subway') {
-        style = { color: '#22c55e', weight: 6, opacity: 0.95 };
-      } else if (seg.mode === 'bus') {
-        style = { color: '#3b82f6', weight: 5, opacity: 0.92 };
-      } else if (seg.mode === 'taxi') {
-        style = { color: '#f59e0b', weight: 5, opacity: 0.95 };
-      } else if (seg.mode === 'walk') {
-        style = { color: '#9ca3af', weight: 4, dashArray: '6, 8', opacity: 0.9 };
-      }
+      if (seg.mode === 'subway') style = { color: '#22c55e', weight: 6, opacity: 0.95 };
+      else if (seg.mode === 'bus') style = { color: '#3b82f6', weight: 5, opacity: 0.92 };
+      else if (seg.mode === 'taxi') style = { color: '#f59e0b', weight: 5, opacity: 0.95 };
+      else if (seg.mode === 'walk') style = { color: '#9ca3af', weight: 4, dashArray: '6, 8', opacity: 0.9 };
 
-      L.polyline(coords, style).addTo(routeLayersGroup);
+      if (routeLayersGroup) L.polyline(coords, style).addTo(routeLayersGroup);
 
       if (seg.hub && seg.hub.y && seg.hub.x) {
         const hm = L.marker([seg.hub.y, seg.hub.x], { icon: hubDot })
-          .addTo(homeLeaflet)
+          .addTo(map)
           .bindPopup(`환승 거점: ${cleanPlaceName(seg.hub.stationName)}`);
         homeMarkers.push(hm);
       }
@@ -4040,11 +4063,13 @@ async function updateHomeMap() {
   } else {
     const fallbackCoords = await buildRealPathCoords([[places.start.y, places.start.x], [places.end.y, places.end.x]], 'taxi');
     if (currentToken !== mapRenderToken) return;
-    L.polyline(fallbackCoords, { color: '#ffb918', weight: 5, opacity: 0.9 }).addTo(routeLayersGroup);
+    if (routeLayersGroup) L.polyline(fallbackCoords, { color: '#ffb918', weight: 5, opacity: 0.9 }).addTo(routeLayersGroup);
     fallbackCoords.forEach(c => allBounds.push(c));
   }
 
-  homeLeaflet.fitBounds(allBounds, { padding: [34, 34] });
+  try {
+    map.fitBounds(allBounds, { padding: [34, 34] });
+  } catch {}
 }
 
 /* ───────────── 탭 전환 및 저장 루트 ───────────── */
