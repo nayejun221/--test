@@ -32,8 +32,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .app{max-width:440px;min-height:100dvh;margin:auto;background:var(--bg);padding:20px 20px 105px;position:relative;box-shadow:0 0 25px rgba(0,0,0,0.1);overflow-x:hidden}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
 header h1{font-size:21px;margin:0;letter-spacing:-.8px}
+.header-actions{display:flex;align-items:center;gap:4px}
 .icon{color:var(--yellow);font-size:24px;font-weight:400;margin-right:9px}
 .plain{background:none;border:0;padding:6px;color:var(--muted)}
+.help-btn{border:1px solid var(--line);background:var(--card);color:var(--yellow);border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+.help-btn:hover{border-color:var(--yellow)}
 h2{font-size:19px;margin:0 0 15px;letter-spacing:-.7px}
 h3{font-size:14px;margin:0 0 13px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:12px}
@@ -259,18 +262,41 @@ color: #000;
 .qr-wrap { background: #fff; padding: 14px; border-radius: 12px; display: inline-block; margin: 14px 0; }
 .action-row { display: flex; gap: 8px; margin-top: 10px; }
 .btn-sub { flex: 1; background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 11px; padding: 12px; font-size: 12px; font-weight: 700; text-align: center; }
+
+/* ───────────── 스포트라이트 인터랙티브 튜토리얼 ───────────── */
+.tutorial-layer{position:fixed;inset:0;z-index:2000;pointer-events:auto;transition:opacity 0.2s}
+.tutorial-backdrop{position:fixed;inset:0;background:rgba(4,8,14,0.78)}
+.tutorial-spotlight{position:fixed;border-radius:16px;border:2px solid var(--yellow);box-shadow:0 0 0 9999px rgba(4,8,14,0.78),0 0 24px rgba(255,185,24,0.45);transition:top 0.3s cubic-bezier(.22,1,.36,1),left 0.3s cubic-bezier(.22,1,.36,1),width 0.3s cubic-bezier(.22,1,.36,1),height 0.3s cubic-bezier(.22,1,.36,1);pointer-events:none;z-index:2001}
+.tutorial-card{position:fixed;left:50%;transform:translateX(-50%);width:min(392px,calc(100vw - 28px));background:var(--card);border:1.5px solid var(--yellow);border-radius:18px;padding:18px;box-shadow:0 18px 42px rgba(0,0,0,0.65);z-index:2002;color:var(--text);transition:top 0.3s cubic-bezier(.22,1,.36,1),bottom 0.3s cubic-bezier(.22,1,.36,1)}
+.tutorial-step-badge{display:inline-block;background:var(--yellow);color:#14170a;font-size:10px;font-weight:900;padding:3px 9px;border-radius:999px}
+body.light-theme .tutorial-step-badge{color:#fff}
+.tutorial-title{font-size:16px;font-weight:800;margin:10px 0 6px;letter-spacing:-0.4px;color:var(--text)}
+.tutorial-desc{font-size:12.5px;line-height:1.68;color:var(--text-sub);margin:0 0 14px}
+.tutorial-dots{display:flex;gap:5px;align-items:center}
+.tutorial-dot{width:6px;height:6px;border-radius:50%;background:var(--line);transition:all 0.2s}
+.tutorial-dot.on{width:16px;border-radius:999px;background:var(--yellow)}
+.tutorial-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.tutorial-nav-btns{display:flex;gap:6px}
+.t-btn-skip{background:none;border:0;color:var(--muted);font-size:11.5px;font-weight:700;padding:8px 6px}
+.t-btn-prev{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 13px;font-size:12px;font-weight:700}
+.t-btn-prev:disabled{opacity:0.35;cursor:default}
+.t-btn-next{background:var(--yellow);border:0;color:#14170a;border-radius:10px;padding:9px 16px;font-size:12px;font-weight:800}
+body.light-theme .t-btn-next{color:#fff}
 </style>
 </head>
 <body>
 <main class="app">
 <header>
 <h1 id="pageTitle"><span class="icon">⌂</span>집에 못 갈 지도</h1>
+<div class="header-actions">
+<button aria-label="앱 사용법 튜토리얼" class="help-btn" id="openTutorialBtn" type="button">? 사용법</button>
 <button aria-label="귀가 조건 설정" class="plain" id="settings" type="button">☷</button>
+</div>
 </header>
 
 <!-- 홈 탭 -->
 <section class="screen on" id="home">
-<div class="time-picker-box">
+<div class="time-picker-box" id="tutTimeBox">
 <div class="time-picker-head">
 <label for="depTime">⏱️ 조회 기준 시각 <span class="clock-mode-pill" id="clockModePill">실시간 자동 갱신 중</span></label>
 <button class="now-reset-btn" id="setNowBtn" type="button">↻ 현재 시각으로 맞추기</button>
@@ -291,7 +317,7 @@ color: #000;
 </div>
 </div>
 
-<div class="home-map-wrap">
+<div class="home-map-wrap" id="tutMapBox">
 <div id="homeMap"></div>
 <div class="home-map-label" id="homeMapLabel">🗺 수단별 실제 이동 궤적 (버스실도로·지하철선로·보행로)</div>
 <div class="home-map-legend" id="homeMapLegend">
@@ -331,7 +357,7 @@ color: #000;
 <div aria-live="polite" id="homeLookupStatus" role="status"></div>
 </div>
 
-<div class="panel hero">
+<div class="panel hero" id="tutHeroBox">
 <div class="between heroTop"><span id="heroPlace">마지노선 귀가 알림</span><span>정류장·역 도착 예정 · <span id="originLabel">-- 도착</span></span></div>
 <div class="heroInner">
 <div class="between"><span class="badge" id="homeBadge">실시간</span><span class="count" id="homeRemain">지금 기준 계산 중</span></div>
@@ -341,7 +367,7 @@ color: #000;
 </div>
 </div>
 
-<div class="panel routes">
+<div class="panel routes" id="tutOneTapBox">
 <div class="between">
 <h3 style="margin:0">⚡ 원탭 귀가 (현재 위치 ➔ 저장 귀가지)</h3>
 <span class="micro">누르면 즉시 탐색</span>
@@ -368,7 +394,7 @@ color: #000;
 <div id="algorithmNotice"></div>
 <div id="strategyCards"></div>
 
-<div class="panel">
+<div class="panel" id="tutBudgetBox">
 <div class="between">
 <h3 style="margin:0">허용 택시비 예산 (Slider)</h3>
 <b id="budgetText" style="color:var(--yellow)">30,000원</b>
@@ -392,7 +418,7 @@ color: #000;
 <span class="micro" id="aiStatusBadge">연동 준비 완료</span>
 </div>
 <p class="desc">서울교통공사 최단경로·환승 API 기반 노선과 실시간·거리비례·환승 운임을 바로 물어보세요.</p>
-<div class="chat-container">
+<div class="chat-container" id="tutChatBox">
 <div class="chat-messages" id="chatMessages">
 <div class="msg bot">안녕하세요! 서울시 심야 귀가 어시스턴트입니다. ✨
 - "강남역에서 홍대입구역 대중교통환승경로와 거리비례 요금 알려줘"
@@ -417,7 +443,7 @@ color: #000;
 <span class="badge">QR 코드 경로 공유</span>
 <h2 class="bigTitle">함께 있어도,<br/>귀가 경로는 바로 공유하니까.</h2>
 <p class="desc">지금 검색한 서울 출발지·도착지와 탑승 노선·도착 시각을 QR 코드로 띄워 친구에게 바로 전달할 수 있어요.</p>
-<div class="panel" style="margin-top:20px; text-align:center;">
+<div class="panel" id="tutGroupQrPanel" style="margin-top:20px; text-align:center;">
 <div class="between"><h3 style="margin:0">현재 경로 QR 코드</h3><span class="micro" id="groupRouteLabel">강남역 ➔ 홍대입구역</span></div>
 <div class="qr-wrap" id="groupQrBox"></div>
 <div class="micro">카메라로 스캔하면 동일한 출발·도착지와 시각으로 앱이 열립니다.</div>
@@ -465,19 +491,20 @@ color: #000;
 </div>
 </div>
 
-<div class="panel">
+<div class="panel" id="tutMyRoutesPanel">
 <div class="between"><h3 style="margin:0">저장 귀가 루트 (원탭 목적지)</h3><button type="button" class="plain" id="editDestination" style="font-size:11px">편집</button></div>
 <div id="myRoutes"></div>
 </div>
 
 <button type="button" class="primary" id="saveSettings">설정 저장하기 <span>✓</span></button>
+<button type="button" class="btn-sub" id="restartTutorialMyBtn" style="width:100%;margin-top:10px">🎓 앱 사용법 튜토리얼 다시 보기</button>
 <button type="button" class="plain" id="reset" style="width:100%;font-size:11px;margin-top:12px">이 기기의 저장 정보 초기화</button>
 <p class="footnote">설정은 이 브라우저에만 저장됩니다.</p>
 </section>
 </main>
 
 <!-- 하단 5개 탭 네비게이션 -->
-<nav aria-label="주 메뉴" class="bottom">
+<nav aria-label="주 메뉴" class="bottom" id="tutBottomNav">
 <button type="button" aria-current="page" class="on" data-tab="home">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 10.5L12 3l9 7.5V20.5a1 1 0 01-1 1H4a1 1 0 01-1-1V10.5z"/>
@@ -518,6 +545,27 @@ color: #000;
 마이
 </button>
 </nav>
+
+<!-- 스포트라이트 인터랙티브 튜토리얼 오버레이 -->
+<div class="tutorial-layer hidden" id="tutorialLayer" aria-modal="true" role="dialog" aria-labelledby="tutorialTitle">
+<div class="tutorial-backdrop" id="tutorialBackdrop"></div>
+<div class="tutorial-spotlight" id="tutorialSpotlight"></div>
+<div class="tutorial-card" id="tutorialCard">
+<div class="between">
+<span class="tutorial-step-badge" id="tutorialStepBadge">STEP 1 / 8</span>
+<button type="button" class="t-btn-skip" id="tutorialCloseBtn">건너뛰기 ✕</button>
+</div>
+<div class="tutorial-title" id="tutorialTitle">튜토리얼 제목</div>
+<p class="tutorial-desc" id="tutorialDesc">튜토리얼 설명</p>
+<div class="tutorial-actions">
+<div class="tutorial-dots" id="tutorialDots"></div>
+<div class="tutorial-nav-btns">
+<button type="button" class="t-btn-prev" id="tutorialPrevBtn">이전</button>
+<button type="button" class="t-btn-next" id="tutorialNextBtn">다음</button>
+</div>
+</div>
+</div>
+</div>
 
 <!-- 풀스크린 마지노선 알림 타이머 다이얼로그 -->
 <dialog id="timerDialog">
@@ -3746,253 +3794,276 @@ async function askGeminiChatbot(userMessage) {
   }
 
   const depTime = $('depTime')?.value || getNowTimeStr();
-  const sName = cleanPlaceName(places.start?.name || '출발지');
-  const eName = cleanPlaceName(places.end?.name || '도착지');
-  const budget = won($('budget')?.value ?? 30000);
-  const savedDestList = (settings.destinations || []).map(d => `${d.name}(${d.area})`).join(', ');
+  const sName = cleanPlaceName(places.start?.name || '강남역');
+  const eName = cleanPlaceName(places.end?.name || '홍대입구역');
 
-  const routeSummaryText = visible.map((r, idx) => {
+  const routeSnapshot = visible.map((r, i) => {
     const { remainingMin } = calcRemainingFromRealNow(r.departure);
-    return `${idx + 1}. [${r.tag}] ${r.name} | 탑승 노선: ${r.transitGuideText} | 출발 정류장·역 도착: ${r.departure} (현재 시각 기준 ${formatDurationKorean(remainingMin)} 남음) | 소요: ${r.minutes}분 | 비용: ${won(r.cost)} (${r.fareDetail || ''})`;
+    return `${i + 1}) ${r.name} [${r.tag}] | 탑승노선: ${r.transitGuideText} | 정류장·역 도착: ${r.departure} (현재시각 기준 ${formatDurationKorean(remainingMin)} 남음) | 소요: ${r.minutes}분 | 요금: ${won(r.cost)} (${r.fareDetail || ''})`;
   }).join('\n');
 
-  const systemPrompt = `당신은 서울특별시 심야 귀가 길찾기 앱 '집에 못 갈 지도'의 전문 AI 어시스턴트입니다.
-[현재 앱에 확정된 탐색 상태]
-- 실제 현재 시각: ${getNowTimeStr()}, 조회 기준 시각: ${depTime}
-- 현재 출발지: ${sName} (좌표: ${places.start?.y}, ${places.start?.x})
-- 현재 도착지: ${eName} (좌표: ${places.end?.y}, ${places.end?.x})
-- 사용자 저장 목적지 별칭: ${savedDestList}
-- 택시 예산: ${budget}, 최대 도보 허용: ${settings.maxWalk}m
-- 현재 조회된 추천 경로 결과:
-${routeSummaryText || '없음'}
+  const savedDestInfo = (settings.destinations || [])
+    .map(d => `${d.name}=${d.area}`)
+    .join(', ');
 
-[중요 규칙]
-1. 사용자가 별도 지명을 말하지 않고 "현재 경로", "지금 설정된 출발지·도착지", "막차 시간", "요금 비교"를 물으면 절대 search_seoul_route를 호출하지 말고 위 [현재 앱에 확정된 탐색 상태]의 출발지(${sName})·도착지(${eName}) 데이터를 기준으로 바로 답변하세요.
-2. 사용자가 위와 다른 새로운 출발지나 도착지를 언급한 경우에만 search_seoul_route를 호출하세요. ("집", "자취방", "본가"는 저장 목적지 별칭의 실제 역명으로 변환해 전달하세요.)`;
+  const systemInstruction = `당신은 서울시 심야 귀가 길찾기 앱 '집에 못 갈 지도'의 전문 AI 어시스턴트입니다.
+현재 실제 시각은 ${getNowTimeStr()}, 조회 기준 시각은 ${depTime}입니다.
+현재 앱 화면에 설정된 경로: 출발지 [${sName}] -> 도착지 [${eName}] (허용 최대 도보 거리: ${settings.maxWalk}m, 저장 목적지: ${savedDestInfo})
+현재 조회된 서울시 공식 노선 및 거리비례·통합환승 요금 데이터:
+${routeSnapshot || '(아직 경로 계산 전)'}
+
+답변 규칙:
+1. 한국어로 친절하고 명확하게 답변하세요.
+2. 서울교통공사 최단경로이동정보(getShtrmPath)·서울특별시 대중교통환승경로 조회 API의 정확한 노선 번호(지하철 호선, 간선/지선/심야 N버스 번호)와 정류장·역 도착 시각, 실시간운임·거리비례제(10km 초과 시 5km당 +100원)·통합환승 할인 내역을 명확히 안내하세요.
+3. 사용자가 "지금 설정된 경로" 또는 "현재 경로"를 물으면 위에 제공된 [${sName} -> ${eName}] 데이터를 그대로 사용해 즉시 답변하세요.`;
 
   chatHistory.push({ role: 'user', parts: [{ text }] });
+  const recentContents = chatHistory.slice(-10);
 
-  const callGeminiApi = async (modelName, contentsPayload, toolsPayload) => {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-    const body = {
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: contentsPayload,
-      generationConfig: {
-        maxOutputTokens: GEMINI_MAX_TOKENS,
-        temperature: 0.4
-      }
-    };
-    if (toolsPayload && toolsPayload.length > 0) {
-      body.tools = toolsPayload;
-    }
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    return await res.json();
-  };
+  let aiText = '';
+  let lastCandidate = null;
+  let usedModelName = '';
 
-  try {
-    let data = null;
-    let activeModel = GEMINI_CANDIDATE_MODELS[0];
+  for (const modelName of GEMINI_CANDIDATE_MODELS) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+      const payload = {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: recentContents,
+        tools: [{ functionDeclarations: [appRouteFunctionDeclaration] }],
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: GEMINI_MAX_TOKENS
+        }
+      };
 
-    for (const candidateModel of GEMINI_CANDIDATE_MODELS) {
-      activeModel = candidateModel;
-      data = await callGeminiApi(candidateModel, chatHistory, [{ functionDeclarations: [appRouteFunctionDeclaration] }]);
-      if (!data?.error) break;
-    }
-
-    if (data?.error) {
-      throw new Error(data.error.message || 'API Quota Exceeded');
-    }
-
-    let candidate = data?.candidates?.[0];
-    let modelParts = candidate?.content?.parts || [];
-
-    const fnCallPart = modelParts.find(p => p.functionCall);
-    if (fnCallPart) {
-      const fnName = fnCallPart.functionCall.name;
-      const fnArgs = fnCallPart.functionCall.args || {};
-      const resolvedS = resolveAliasOrPlaceName(fnArgs.start_place) || sName;
-      const resolvedE = resolveAliasOrPlaceName(fnArgs.end_place) || eName;
-      loadingMsg.textContent = `🔍 [${resolvedS} ➔ ${resolvedE}] 서울특별시 대중교통환승경로 API로 조회 중입니다...`;
-
-      chatHistory.push(candidate.content);
-
-      let fnResult = {};
-      if (fnName === 'search_seoul_route') {
-        fnResult = await executeAppRouteSearch({
-          start_place: resolvedS,
-          end_place: resolvedE,
-          departure_time: fnArgs.departure_time
-        });
-      }
-
-      chatHistory.push({
-        role: 'user',
-        parts: [{
-          functionResponse: {
-            name: fnName,
-            response: { result: fnResult }
-          }
-        }]
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
 
-      data = await callGeminiApi(activeModel, chatHistory, []);
-      candidate = data?.candidates?.[0];
-      modelParts = candidate?.content?.parts || [];
-    }
+      if (!res.ok) continue;
+      const data = await res.json();
+      const candidate = data?.candidates?.[0];
+      const parts = candidate?.content?.parts || [];
+      const fnCallPart = parts.find(p => p.functionCall);
 
-    const replyText = modelParts.filter(p => p.text).map(p => p.text).join('\n').trim();
+      if (fnCallPart && fnCallPart.functionCall?.name === 'search_seoul_route') {
+        const fnArgs = fnCallPart.functionCall.args || {};
+        loadingMsg.textContent = `🚌 서울시 대중교통환승경로 API 조회 중 (${fnArgs.start_place || sName} ➔ ${fnArgs.end_place || eName})...`;
+        const toolResult = await executeAppRouteSearch(fnArgs);
 
-    if (replyText) {
-      if ($('aiStatusBadge')) $('aiStatusBadge').textContent = `${activeModel} · ${places.start?.name}➔${places.end?.name}`;
-      renderFormattedBotText(loadingMsg, replyText);
-      appendGroundingSources(loadingMsg, candidate);
-      if (candidate?.content) {
-        chatHistory.push(candidate.content);
+        const followupContents = [
+          ...recentContents,
+          { role: 'model', parts: [fnCallPart] },
+          {
+            role: 'user',
+            parts: [{
+              functionResponse: {
+                name: 'search_seoul_route',
+                response: { result: toolResult }
+              }
+            }]
+          }
+        ];
+
+        const res2 = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: followupContents,
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: GEMINI_MAX_TOKENS
+            }
+          })
+        });
+
+        if (res2.ok) {
+          const data2 = await res2.json();
+          const cand2 = data2?.candidates?.[0];
+          const text2 = (cand2?.content?.parts || []).map(p => p.text || '').join('').trim();
+          if (text2) {
+            aiText = text2;
+            lastCandidate = cand2;
+            usedModelName = modelName;
+            break;
+          }
+        }
       } else {
-        chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+        const directText = parts.map(p => p.text || '').join('').trim();
+        if (directText) {
+          aiText = directText;
+          lastCandidate = candidate;
+          usedModelName = modelName;
+          break;
+        }
       }
-    } else {
-      throw new Error('Empty response');
-    }
-  } catch (err) {
-    if ($('aiStatusBadge')) $('aiStatusBadge').textContent = `서울시API · ${places.start?.name}➔${places.end?.name}`;
-    const smartFallbackReply = await generateLocalSmartReply(text);
-    renderFormattedBotText(loadingMsg, smartFallbackReply);
-  } finally {
-    isChatSending = false;
-    inputEl.disabled = false;
-    sendBtn.disabled = false;
-    sendBtn.textContent = '전송';
-    inputEl.focus();
-    box.scrollTop = box.scrollHeight;
+    } catch {}
   }
+
+  if (!aiText) {
+    aiText = await generateLocalSmartReply(text);
+    if ($('aiStatusBadge')) $('aiStatusBadge').textContent = '서울시 API 엔진 응답';
+  } else {
+    if ($('aiStatusBadge')) $('aiStatusBadge').textContent = `✨ ${usedModelName} 연동됨`;
+  }
+
+  chatHistory.push({ role: 'model', parts: [{ text: aiText }] });
+  renderFormattedBotText(loadingMsg, aiText);
+  if (lastCandidate) appendGroundingSources(loadingMsg, lastCandidate);
+
+  box.scrollTop = box.scrollHeight;
+  inputEl.disabled = false;
+  sendBtn.disabled = false;
+  sendBtn.textContent = '전송';
+  inputEl.focus();
 }
 
 window.handleChatSend = function() {
-  askGeminiChatbot($('chatInput')?.value);
+  const inputEl = $('chatInput');
+  if (!inputEl) return;
+  askGeminiChatbot(inputEl.value);
 };
-window.sendQuickChat = function(q) {
-  askGeminiChatbot(q);
+
+window.sendQuickChat = function(questionText) {
+  const inputEl = $('chatInput');
+  if (inputEl) inputEl.value = questionText;
+  askGeminiChatbot(questionText);
 };
 
 $('chatInput')?.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
-    askGeminiChatbot($('chatInput')?.value);
+    window.handleChatSend();
   }
 });
 
-/* ───────────── 지도 (Leaflet) ───────────── */
-function initHomeMap() {
-  if (homeLeaflet || typeof L === 'undefined' || !$('homeMap')) return;
-  homeLeaflet = L.map('homeMap', { zoomControl: false, attributionControl: false }).setView([37.530, 126.980], 12);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19 }).addTo(homeLeaflet);
-  routeLayersGroup = L.layerGroup().addTo(homeLeaflet);
-}
+/* ───────────── 지도 렌더링 (수단별 분리 & 실제 도로·선로·보행로 궤적) ───────────── */
+const MODE_COLORS = {
+  bus: '#3b82f6',
+  subway: '#22c55e',
+  taxi: '#f59e0b',
+  walk: '#9ca3af'
+};
 
-function makePinIcon(color, labelText) {
+function createPin(color, label) {
   return L.divIcon({
-    className: 'custom-map-pin',
-    html: `<div style="background:${color};color:#fff;font-weight:800;font-size:11px;padding:4px 9px;border-radius:14px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.45);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;">${labelText}</div>`,
-    iconSize: [0, 0], iconAnchor: [0, 0]
+    className: '',
+    html: `<div style="background:${color};color:#fff;font-weight:800;font-size:11px;padding:3px 7px;border-radius:12px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.45);white-space:nowrap;transform:translate(-50%,-100%);display:inline-block;">${label}</div>`,
+    iconSize: [0, 0]
   });
 }
 
+function initHomeMap() {
+  if (typeof L === 'undefined' || homeLeaflet || !$('homeMap')) return;
+  homeLeaflet = L.map('homeMap', { zoomControl: false, attributionControl: false }).setView([37.53, 126.98], 12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(homeLeaflet);
+  routeLayersGroup = L.layerGroup().addTo(homeLeaflet);
+  updateHomeMap();
+}
+
 async function updateHomeMap() {
-  initHomeMap();
   if (!homeLeaflet || !routeLayersGroup) return;
-  homeMarkers.forEach(m => m.remove()); homeMarkers = [];
+  homeMarkers.forEach(m => homeLeaflet.removeLayer(m));
+  homeMarkers = [];
   routeLayersGroup.clearLayers();
+
   const bounds = [];
 
-  if (places.start?.x && places.start?.y) {
-    const ll = [places.start.y, places.start.x]; bounds.push(ll);
-    homeMarkers.push(L.marker(ll, { icon: makePinIcon('#22c55e', `출발: ${cleanPlaceName(places.start.name)}`) }).addTo(homeLeaflet));
+  if (places.start) {
+    homeMarkers.push(L.marker([places.start.y, places.start.x], { icon: createPin('#16a34a', '출발') }).addTo(homeLeaflet));
+    bounds.push([places.start.y, places.start.x]);
   }
-  if (places.end?.x && places.end?.y) {
-    const ll = [places.end.y, places.end.x]; bounds.push(ll);
-    homeMarkers.push(L.marker(ll, { icon: makePinIcon('#ef4444', `도착: ${cleanPlaceName(places.end.name)}`) }).addTo(homeLeaflet));
+  if (places.end) {
+    homeMarkers.push(L.marker([places.end.y, places.end.x], { icon: createPin('#e11d48', '도착') }).addTo(homeLeaflet));
+    bounds.push([places.end.y, places.end.x]);
   }
 
-  const segments = selected?.mapSegments || [];
-  if (segments.length > 0) {
-    for (const seg of segments) {
-      let pathCoords = null;
-      if (Array.isArray(seg.precomputed) && seg.precomputed.length >= 2) {
-        pathCoords = seg.precomputed;
-      } else if (seg.mode === 'walk') {
-        pathCoords = await buildRealPathCoords(seg.points, 'walk');
-      } else if (seg.mode === 'subway') {
-        pathCoords = seg.points;
-      } else {
-        pathCoords = await buildRealPathCoords(seg.points, seg.mode);
+  if (selected && Array.isArray(selected.mapSegments) && selected.mapSegments.length > 0) {
+    const activeSegs = selected.mapSegments;
+    const targetRouteId = selected.id;
+
+    for (const seg of activeSegs) {
+      if (selected?.id !== targetRouteId) return;
+      const mode = seg.mode || 'subway';
+      const color = MODE_COLORS[mode] || '#ffb918';
+      const isWalk = mode === 'walk';
+
+      if (seg.hub && seg.hub.y && seg.hub.x) {
+        homeMarkers.push(L.marker([seg.hub.y, seg.hub.x], { icon: createPin('#d97706', seg.hub.stationName) }).addTo(homeLeaflet));
+        bounds.push([seg.hub.y, seg.hub.x]);
       }
 
-      if (pathCoords && pathCoords.length >= 2) {
-        let styleOpts = { color: '#ffb918', weight: 6, opacity: 0.92 };
-        if (seg.mode === 'bus') styleOpts = { color: '#3b82f6', weight: 6, opacity: 0.95 };
-        else if (seg.mode === 'subway') styleOpts = { color: '#22c55e', weight: 6, opacity: 0.95 };
-        else if (seg.mode === 'taxi') styleOpts = { color: '#f59e0b', weight: 6, opacity: 0.95 };
-        else if (seg.mode === 'walk') styleOpts = { color: '#9ca3af', weight: 5, opacity: 0.9, dashArray: '6, 8' };
-
-        L.polyline(pathCoords, styleOpts).addTo(routeLayersGroup);
-        pathCoords.forEach(c => bounds.push(c));
+      let polyCoords = seg.precomputed;
+      if (!polyCoords || polyCoords.length < 2) {
+        if (mode === 'subway') {
+          polyCoords = seg.points;
+        } else {
+          polyCoords = await buildRealPathCoords(seg.points, mode);
+        }
       }
-      if (seg.hub && seg.hub.x && seg.hub.y) {
-        const hll = [seg.hub.y, seg.hub.x]; bounds.push(hll);
-        homeMarkers.push(L.marker(hll, { icon: makePinIcon('#8b5cf6', seg.hub.stationName) }).addTo(homeLeaflet));
+
+      if (selected?.id !== targetRouteId) return;
+      if (polyCoords && polyCoords.length >= 2) {
+        L.polyline(polyCoords, {
+          color: '#000000',
+          weight: isWalk ? 5 : 8,
+          opacity: 0.25,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(routeLayersGroup);
+
+        L.polyline(polyCoords, {
+          color,
+          weight: isWalk ? 4 : 6,
+          opacity: 0.96,
+          dashArray: isWalk ? '6, 8' : null,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(routeLayersGroup);
+
+        polyCoords.forEach(c => bounds.push(c));
       }
     }
+  } else if (places.start && places.end) {
+    const fallbackCoords = await buildRealPathCoords([[places.start.y, places.start.x], [places.end.y, places.end.x]], 'taxi');
+    if (fallbackCoords && fallbackCoords.length >= 2) {
+      L.polyline(fallbackCoords, { color: '#ffb918', weight: 5, opacity: 0.9 }).addTo(routeLayersGroup);
+      fallbackCoords.forEach(c => bounds.push(c));
+    }
   }
-  if (bounds.length >= 2) homeLeaflet.fitBounds(bounds, { padding: [36, 36] });
+
+  if (bounds.length > 0) {
+    homeLeaflet.fitBounds(bounds, { padding: [36, 36] });
+  }
 }
 
-/* ───────────── 풀스크린 마지노선 타이머 ───────────── */
-let alarmActive = false;
-let alarmTargetTime = null;
-let alarmDestName = '';
-let alarmBoardStation = '';
-let alarmRouteSummary = '';
-let lastAlarmStage = '';
-let alarmInterval = null;
+/* ───────────── 풀스크린 마지노선 카운트다운 알림 (화면 꺼짐 방지 + 색상 전환 시 노랑3회·빨강5회 진동) ───────────── */
+let timerInterval = null;
+let lastAlertStage = 'green';
 let wakeLockSentinel = null;
-let wakeLockHeartbeatTimer = null;
 
-function setWakeLockUiStatus(text) {
-  const el = $('timerWakeLockStatus');
-  if (el) el.textContent = text;
-}
-
-async function requestTimerWakeLock() {
-  if (!alarmActive) return;
+async function acquireScreenWakeLock() {
+  const badge = $('timerWakeLockStatus');
   if ('wakeLock' in navigator) {
     try {
-      if (wakeLockSentinel && !wakeLockSentinel.released) return;
       wakeLockSentinel = await navigator.wakeLock.request('screen');
-      setWakeLockUiStatus('🔆 화면 꺼짐 방지 활성화됨');
+      if (badge) badge.textContent = '🔆 화면 꺼짐 방지 작동 중 (백그라운드 유지)';
       wakeLockSentinel.addEventListener('release', () => {
-        wakeLockSentinel = null;
-        if (alarmActive) {
-          setWakeLockUiStatus('🔄 화면 꺼짐 방지 재연결 중...');
+        if ($('timerDialog')?.open && badge) {
+          badge.textContent = '🔆 화면 켜짐 유지 재연결 대기';
         }
       });
-    } catch {
-      setWakeLockUiStatus('💡 화면 켜짐 유지 모드');
-    }
-  } else {
-    setWakeLockUiStatus('💡 화면 켜짐 유지 모드');
+      return;
+    } catch {}
   }
+  if (badge) badge.textContent = '🔆 알림 타이머 실행 중';
 }
 
-async function releaseTimerWakeLock() {
-  if (wakeLockHeartbeatTimer) {
-    clearInterval(wakeLockHeartbeatTimer);
-    wakeLockHeartbeatTimer = null;
-  }
+async function releaseScreenWakeLock() {
   if (wakeLockSentinel) {
     try { await wakeLockSentinel.release(); } catch {}
     wakeLockSentinel = null;
@@ -4000,144 +4071,115 @@ async function releaseTimerWakeLock() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && alarmActive) {
-    requestTimerWakeLock();
-    tickAlarmTimer();
+  if (document.visibilityState === 'visible' && $('timerDialog')?.open && timerInterval) {
+    acquireScreenWakeLock();
   }
 });
 
-function startAlarmTimer() {
-  if (!selected) return toast('먼저 경로를 선택해주세요.');
-  unlockVibrationEngine();
+function stopAlarmTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  releaseScreenWakeLock();
+}
 
+function startAlarmTimer() {
+  if (!selected) return;
   if ('Notification' in window && Notification.permission === 'default') {
     Notification.requestPermission().catch(() => {});
   }
+  unlockVibrationEngine();
+  stopAlarmTimer();
+  lastAlertStage = null;
 
-  alarmActive = true;
-  alarmTargetTime = selected.departure;
-  alarmDestName = cleanPlaceName(places.end?.name || '목적지');
-  alarmBoardStation = selected.boardStation || '출발 정류장·역';
-  alarmRouteSummary = `${selected.lineBadges?.map(b => b.label).join(' ➔ ') || selected.name}`;
-  lastAlarmStage = '';
-
-  $('timerDestLabel').textContent = `${alarmBoardStation} 도착`;
-  $('timerBottomRoute').textContent = `${alarmRouteSummary} ➔ ${alarmDestName}`;
-
-  if (alarmInterval) clearInterval(alarmInterval);
-  if (wakeLockHeartbeatTimer) clearInterval(wakeLockHeartbeatTimer);
-
-  tickAlarmTimer();
-  alarmInterval = setInterval(tickAlarmTimer, 1000);
-
-  requestTimerWakeLock();
-  wakeLockHeartbeatTimer = setInterval(() => {
-    if (alarmActive) requestTimerWakeLock();
-  }, 15000);
-
+  $('timerDestLabel').textContent = `${selected.boardStation} ${selected.departure} 도착`;
+  $('timerBottomRoute').textContent = `${selected.transitGuideText} · 예상 ${won(selected.cost)}`;
   $('timerDialog').showModal();
-  toast(`📳 알림 시작! 노랑 구간(6~15분) 진입 시 3번, 빨강 구간(5분 이하) 진입 시 5번 진동합니다.`);
-}
+  acquireScreenWakeLock();
 
-function tickAlarmTimer() {
-  if (!alarmActive || !alarmTargetTime) return;
-  const { diffSec, remainingMin } = calcRemainingFromRealNow(alarmTargetTime);
+  const updateTick = () => {
+    const { diffSec, remainingMin } = calcRemainingFromRealNow(selected.departure);
 
-  const screenEl = $('timerPhoneScreen');
-  const captionEl = $('timerStatusCaption');
-  const line1El = $('timerLine1');
-  const bigEl = $('timerBig');
-  const line3El = $('timerLine3');
+    const screen = $('timerPhoneScreen');
+    const caption = $('timerStatusCaption');
+    const big = $('timerBig');
+    const line1 = $('timerLine1');
+    const line3 = $('timerLine3');
 
-  let stage = 'green';
-  if (remainingMin <= 5) {
-    stage = 'red';
-  } else if (remainingMin <= 15) {
-    stage = 'yellow';
-  }
+    screen.classList.remove('state-green', 'state-yellow', 'state-red');
+    big.classList.remove('compact');
 
-  if (stage !== lastAlarmStage) {
-    if (stage === 'yellow') {
-      window.triggerStageFeedback(
-        'yellow',
-        `⚠️ 막차 준비 (${remainingMin}분 남음)`,
-        `${alarmBoardStation} 도착까지 ${remainingMin}분 전입니다. 출발 준비하세요!`
-      );
-    } else if (stage === 'red') {
-      window.triggerStageFeedback(
-        'red',
-        `🚨 지금 바로 출발! (${remainingMin}분 이하)`,
-        `${alarmBoardStation} 도착까지 ${remainingMin}분 남았습니다! 지금 당장 이동하세요!`
-      );
+    let currentStage = 'green';
+    if (remainingMin >= 16) {
+      currentStage = 'green';
+      screen.classList.add('state-green');
+      caption.textContent = '여유';
+      line1.textContent = '지금 시각 기준 출발까지';
+      big.textContent = formatDurationKorean(remainingMin);
+      if (big.textContent.length >= 6) big.classList.add('compact');
+      line3.textContent = '아직 괜찮아요';
+    } else if (remainingMin >= 6) {
+      currentStage = 'yellow';
+      screen.classList.add('state-yellow');
+      caption.textContent = '준비';
+      line1.textContent = '지금 시각 기준 출발까지';
+      big.textContent = `${remainingMin}분`;
+      line3.textContent = '슬슬 일어나세요';
+    } else if (diffSec > 0) {
+      currentStage = 'red';
+      screen.classList.add('state-red');
+      caption.textContent = '임박';
+      line1.textContent = '지금 시각 기준 출발까지';
+      big.textContent = `${remainingMin}분`;
+      line3.textContent = '지금 나가세요!';
+    } else {
+      currentStage = 'red';
+      screen.classList.add('state-red');
+      caption.textContent = '출발!';
+      line1.textContent = '차량 도착 시각입니다';
+      big.textContent = '0분';
+      line3.textContent = '지금 즉시 탑승하세요!';
     }
-    lastAlarmStage = stage;
-  }
 
-  screenEl.className = `fullscreen-timer-screen state-${stage}`;
+    if (lastAlertStage !== currentStage) {
+      if (currentStage === 'yellow') {
+        window.triggerStageFeedback(
+          'yellow',
+          '🟡 [집에 못 갈 지도] 출발 15분 전 준비 알림',
+          `${selected.boardStation} (${selected.departure} 도착) 출발까지 ${remainingMin}분 남았습니다. 슬슬 일어나세요!`
+        );
+      } else if (currentStage === 'red') {
+        window.triggerStageFeedback(
+          'red',
+          '🔴 [집에 못 갈 지도] 마지노선 임박! 지금 나가세요!',
+          `${selected.boardStation} (${selected.departure} 도착) 출발까지 ${remainingMin}분 남았습니다!`
+        );
+      }
+      lastAlertStage = currentStage;
+    }
+  };
 
-  let bigText = '';
-  let useCompact = false;
-  if (diffSec === 0) {
-    bigText = '0분';
-  } else if (remainingMin >= 60) {
-    const h = Math.floor(remainingMin / 60);
-    const m = remainingMin % 60;
-    bigText = m > 0 ? `${h}시간 ${m}분` : `${h}시간`;
-    if (m > 0) useCompact = true;
-  } else {
-    bigText = `${remainingMin}분`;
-  }
-
-  bigEl.textContent = bigText;
-  bigEl.classList.toggle('compact', useCompact);
-
-  if (stage === 'green') {
-    captionEl.textContent = '여유';
-    line1El.textContent = `${alarmBoardStation} 도착까지`;
-    line3El.textContent = '아직 괜찮아요';
-  } else if (stage === 'yellow') {
-    captionEl.textContent = '준비';
-    line1El.textContent = `${alarmBoardStation} 도착까지`;
-    line3El.textContent = '출발 준비하세요';
-  } else {
-    captionEl.textContent = '마감 임박';
-    line1El.textContent = '지금 바로 출발!';
-    line3El.textContent = diffSec === 0 ? '정류장·역 도착 시각입니다!' : '서두르세요! 놓치면 막차 끊겨요';
-  }
+  updateTick();
+  timerInterval = setInterval(updateTick, 1000);
 }
 
-$('navigate')?.addEventListener('click', startAlarmTimer);
-$('btnCloseTimer')?.addEventListener('click', () => {
-  releaseTimerWakeLock();
-  $('timerDialog').close();
-});
-$('btnCancelAlarm')?.addEventListener('click', () => {
-  alarmActive = false;
-  lastAlarmStage = '';
-  clearInterval(alarmInterval);
-  activeVibrateTimers.forEach(id => clearTimeout(id));
-  activeVibrateTimers = [];
-  if ('vibrate' in navigator) {
-    try { navigator.vibrate(0); } catch {}
-  }
-  releaseTimerWakeLock();
-  $('timerDialog').close();
-  toast('마지노선 알림이 해제되었습니다.');
-});
-
-/* ───────────── QR 코드 및 카카오맵 ───────────── */
-function buildShareUrl() {
-  const url = new URL(location.href.split('?')[0]);
-  if (places.start) url.searchParams.set('start', places.start.name);
-  if (places.end) url.searchParams.set('end', places.end.name);
-  if ($('depTime')) url.searchParams.set('time', $('depTime').value);
+/* ───────────── QR 코드 공유 ───────────── */
+function getShareUrl() {
+  const url = new URL(window.location.href);
+  if (places.start) url.searchParams.set('s', places.start.name);
+  if (places.end) url.searchParams.set('e', places.end.name);
+  if ($('depTime')) url.searchParams.set('t', $('depTime').value);
   return url.toString();
 }
 
 function updateQrCodes() {
-  const shareUrl = buildShareUrl();
-  const label = `${cleanPlaceName(places.start?.name || '강남역')} ➔ ${cleanPlaceName(places.end?.name || '홍대입구역')}`;
-  if ($('groupRouteLabel')) $('groupRouteLabel').textContent = label;
+  const shareUrl = getShareUrl();
+  const sName = cleanPlaceName(places.start?.name || '강남역');
+  const eName = cleanPlaceName(places.end?.name || '홍대입구역');
+  const routeInfo = selected ? `${selected.boardStation} ${selected.departure} 도착 (${won(selected.cost)})` : '';
+  if ($('groupRouteLabel')) $('groupRouteLabel').textContent = `${sName} ➔ ${eName} (${routeInfo})`;
+
   if ($('groupQrBox') && typeof QRCode !== 'undefined') {
     $('groupQrBox').replaceChildren();
     new QRCode($('groupQrBox'), { text: shareUrl, width: 170, height: 170, colorDark: '#0b1117', colorLight: '#ffffff' });
@@ -4145,8 +4187,10 @@ function updateQrCodes() {
 }
 
 $('btnShareQr')?.addEventListener('click', () => {
-  const shareUrl = buildShareUrl();
-  $('qrDialogDesc').textContent = `${cleanPlaceName(places.start?.name)} ➔ ${cleanPlaceName(places.end?.name)} (${selected?.departure || ''} 도착)`;
+  const shareUrl = getShareUrl();
+  const sName = cleanPlaceName(places.start?.name || '강남역');
+  const eName = cleanPlaceName(places.end?.name || '홍대입구역');
+  $('qrDialogDesc').textContent = `${sName} ➔ ${eName} (${selected ? `${selected.boardStation} ${selected.departure} 도착` : ''})`;
   $('qrDialogBox').replaceChildren();
   if (typeof QRCode !== 'undefined') {
     new QRCode($('qrDialogBox'), { text: shareUrl, width: 190, height: 190, colorDark: '#0b1117', colorLight: '#ffffff' });
@@ -4154,31 +4198,59 @@ $('btnShareQr')?.addEventListener('click', () => {
   $('qrDialog').showModal();
 });
 
-const copyShareUrl = () => {
-  navigator.clipboard?.writeText(buildShareUrl());
-  toast('경로 공유 링크가 복사되었습니다!');
-};
-$('btnCopyGroupLink')?.addEventListener('click', copyShareUrl);
-$('btnCopyModalLink')?.addEventListener('click', copyShareUrl);
+$('btnCopyGroupLink')?.addEventListener('click', () => {
+  navigator.clipboard?.writeText(getShareUrl()).then(() => toast('공유 링크가 클립보드에 복사되었습니다!')).catch(() => toast(getShareUrl()));
+});
+$('btnCopyModalLink')?.addEventListener('click', () => {
+  navigator.clipboard?.writeText(getShareUrl()).then(() => toast('공유 링크가 클립보드에 복사되었습니다!')).catch(() => toast(getShareUrl()));
+});
 
 $('btnOpenKakaoMap')?.addEventListener('click', () => {
   if (!places.start || !places.end) return;
-  const s = encodeURIComponent(cleanPlaceName(places.start.name));
-  const e = encodeURIComponent(cleanPlaceName(places.end.name));
-  window.open(`https://map.kakao.com/link/by/traffic/${s},${places.start.y},${places.start.x}/${e},${places.end.y},${places.end.x}`, '_blank');
+  const kakaoUrl = `https://map.kakao.com/link/from/${encodeURIComponent(places.start.name)},${places.start.y},${places.start.x}/to/${encodeURIComponent(places.end.name)},${places.end.y},${places.end.x}`;
+  window.open(kakaoUrl, '_blank', 'noopener');
 });
 
-/* ───────────── 탭 및 기타 UI 이벤트 ───────────── */
-function openTab(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  document.querySelectorAll('.bottom button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
-  if (id === 'home' && homeLeaflet) setTimeout(() => homeLeaflet.invalidateSize(), 120);
-  if (id === 'group') updateQrCodes();
-  if (id === 'chat') {
-    syncInputsWithPlaces();
-    setTimeout(() => $('chatInput')?.focus(), 120);
+/* ───────────── 탭 전환 & 기타 이벤트 ───────────── */
+function openTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === tab));
+  document.querySelectorAll('.bottom button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const titles = { home: '집에 못 갈 지도', strategy: '귀가 전략 5선', chat: '물어보기', group: '모임·QR 공유', my: '마이' };
+  if ($('pageTitle')) {
+    $('pageTitle').replaceChildren(node('span', '⌂', 'icon'), document.createTextNode(titles[tab] || '집에 못 갈 지도'));
   }
+  if (tab === 'home' && homeLeaflet) setTimeout(() => homeLeaflet.invalidateSize(), 60);
+  if (tab === 'group') updateQrCodes();
+  if (tab === 'chat') setTimeout(() => { const box = $('chatMessages'); if (box) box.scrollTop = box.scrollHeight; }, 40);
 }
+
+function renderSaved() {
+  const s = $('savedRoutes'), m = $('myRoutes');
+  if (s) s.replaceChildren();
+  if (m) m.replaceChildren();
+
+  settings.destinations.forEach((d, i) => {
+    const cleanArea = cleanPlaceName(d.area);
+    if (s) {
+      const b = node('button', undefined, 'saved' + (i === activeDestination ? ' active' : ''));
+      b.type = 'button';
+      const txt = node('span');
+      txt.append(node('small', `현재 위치 ➔ ${d.name} (${cleanArea})`), node('b', `${d.name} 바로 귀가`));
+      b.append(node('span', '📍', 'symbol'), txt, node('span', '⚡', 'arrow'));
+      b.addEventListener('click', () => {
+        triggerOneTapReturn(d, i);
+      });
+      s.append(b);
+    }
+
+    if (m) {
+      const row = node('div', undefined, 'setting');
+      row.append(node('span', d.name), node('b', cleanArea));
+      m.append(row);
+    }
+  });
+}
+
 document.querySelectorAll('.bottom button').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
 
 $('unifiedSearchAndStrategy')?.addEventListener('click', async () => {
@@ -4188,128 +4260,304 @@ $('unifiedSearchAndStrategy')?.addEventListener('click', async () => {
 
 $('homeSwap')?.addEventListener('click', () => {
   [places.start, places.end] = [places.end, places.start];
-  $('start').value = places.start.name; $('end').value = places.end.name;
+  $('start').value = places.start.name;
+  $('end').value = places.end.name;
   $('startResolved').textContent = `✓ ${places.start.name}`;
   $('endResolved').textContent = `✓ ${places.end.name}`;
   runSeoulSearch();
 });
 
-$('homeFit')?.addEventListener('click', updateHomeMap);
-$('settings')?.addEventListener('click', () => $('searchDialog').showModal());
-$('homeAdvanced')?.addEventListener('click', () => $('searchDialog').showModal());
-document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).close()));
-document.querySelectorAll('[data-search]').forEach(b => b.addEventListener('click', () => searchPlaces(b.dataset.search)));
-
-['start', 'end', 'via'].forEach(id => {
-  let timer;
-  $(id)?.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => searchPlaces(id), 350);
-  });
-  $(id)?.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      clearTimeout(timer);
-      searchPlaces(id);
-    }
-  });
-});
-
-// 사용자가 시간 입력창을 임의로 변경하면 실시간 자동 갱신 모드를 끄고 지정 시각으로 고정
 $('depTime')?.addEventListener('change', () => {
   setClockMode(false);
   runSeoulSearch();
-  toast(`조회 기준 시각이 ${$('depTime').value}로 고정되었습니다. (실시간 갱신 일시정지)`);
 });
-$('budget')?.addEventListener('input', applyConditionAndRender);
+
+$('budget')?.addEventListener('input', () => {
+  applyConditionAndRender();
+});
 
 $('maxWalk')?.addEventListener('change', e => {
   syncMaxWalkSelectors(e.target.value);
   runSeoulSearch();
 });
+
 $('myMaxWalk')?.addEventListener('change', e => {
   syncMaxWalkSelectors(e.target.value);
   runSeoulSearch();
-  toast(`허용 최대 도보 거리가 ${(settings.maxWalk / 1000).toFixed(1)}km로 변경되었습니다.`);
+  toast(`막차 끊김 시 허용 최대 도보 거리가 ${$('myMaxWalkText')?.textContent}로 변경되었습니다.`);
 });
 
-$('fetchRoutes')?.addEventListener('click', () => {
-  $('searchDialog').close();
-  runSeoulSearch();
-  openTab('strategy');
+$('navigate')?.addEventListener('click', startAlarmTimer);
+$('btnCloseTimer')?.addEventListener('click', () => {
+  $('timerDialog').close();
+});
+$('btnCancelAlarm')?.addEventListener('click', () => {
+  stopAlarmTimer();
+  $('timerDialog').close();
+  toast('마지노선 알림과 화면 꺼짐 방지가 해제되었습니다.');
+});
+$('timerDialog')?.addEventListener('close', () => {
+  if (!timerInterval) releaseScreenWakeLock();
 });
 
-function renderSaved() {
-  const symbols = ['⌂', '◈', '◉'];
-  if ($('savedRoutes')) {
-    $('savedRoutes').replaceChildren(...settings.destinations.map((d, i) => {
-      const b = node('button', undefined, 'saved' + (i === activeDestination ? ' active' : ''));
-      b.type = 'button';
-      const txt = node('span');
-      txt.append(node('small', `현재 위치 ➔ ${d.name} (${d.area})`), node('b', `${d.name}으로 바로 귀가`));
-      b.append(node('span', symbols[i] || '⌂', 'symbol'), txt, node('span', '⚡', 'arrow'));
-      b.addEventListener('click', () => {
-        triggerOneTapReturn(d, i);
-      });
-      return b;
-    }));
-  }
-  if ($('myRoutes')) {
-    $('myRoutes').replaceChildren(...settings.destinations.map(d => {
-      const row = node('div', undefined, 'setting');
-      row.append(node('span', `${d.name} (${d.area})`), node('b', '저장됨'));
-      return row;
-    }));
-  }
-}
+document.querySelectorAll('[data-search]').forEach(b => b.addEventListener('click', () => searchPlaces(b.dataset.search)));
+['start', 'end', 'via'].forEach(id => $(id)?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchPlaces(id); } }));
+$('homeFit')?.addEventListener('click', updateHomeMap);
+$('settings')?.addEventListener('click', () => $('searchDialog').showModal());
+$('homeAdvanced')?.addEventListener('click', () => $('searchDialog').showModal());
+$('fetchRoutes')?.addEventListener('click', () => { $('searchDialog').close(); runSeoulSearch(); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close)?.close()));
 
 $('editDestination')?.addEventListener('click', () => {
-  $('destinationInputs').replaceChildren(...settings.destinations.map((d, i) => {
-    const wrap = node('div');
-    wrap.append(node('label', `목적지 ${i + 1} 이름`), Object.assign(node('input'), { value: d.name, dataset: { idx: i, key: 'name' } }));
-    wrap.append(node('label', `목적지 ${i + 1} 서울 내 역/주소`), Object.assign(node('input'), { value: d.area, dataset: { idx: i, key: 'area' } }));
-    return wrap;
-  }));
+  const box = $('destinationInputs');
+  box.replaceChildren();
+  settings.destinations.forEach((d, i) => {
+    const l1 = node('label', `목적지 ${i + 1} 이름`);
+    const inp1 = document.createElement('input'); inp1.type = 'text'; inp1.value = d.name; inp1.id = `dn${i}`;
+    const l2 = node('label', `서울 내 역·장소명`);
+    const inp2 = document.createElement('input'); inp2.type = 'text'; inp2.value = d.area; inp2.id = `da${i}`;
+    box.append(l1, inp1, l2, inp2);
+  });
   $('destinationDialog').showModal();
 });
 
 $('saveDestinations')?.addEventListener('click', () => {
-  $('destinationInputs').querySelectorAll('input').forEach(inp => {
-    settings.destinations[inp.dataset.idx][inp.dataset.key] = inp.value.trim() || '목적지';
-  });
+  settings.destinations = [0, 1, 2].map(i => ({
+    name: $(`dn${i}`).value.trim() || defaults.destinations[i].name,
+    area: cleanPlaceName($(`da${i}`).value.trim()) || defaults.destinations[i].area
+  }));
   localStorage.setItem('homeway.app.v27', JSON.stringify(settings));
   renderSaved();
   $('destinationDialog').close();
-  toast('서울 목적지가 저장되었습니다.');
+  toast('저장 목적지가 업데이트되었습니다.');
 });
 
 $('saveSettings')?.addEventListener('click', () => {
-  settings.budget = Number($('budget')?.value ?? 30000);
+  settings.budget = Number($('budget').value);
   settings.pref = activeCondition;
-  settings.maxWalk = Number($('myMaxWalk')?.value ?? settings.maxWalk ?? 2000);
+  settings.maxWalk = Number($('myMaxWalk')?.value || 2000);
   localStorage.setItem('homeway.app.v27', JSON.stringify(settings));
-  toast('설정이 브라우저에 저장되었습니다!');
+  toast('테마 및 귀가 조건이 브라우저에 저장되었습니다.');
 });
 
 $('reset')?.addEventListener('click', () => {
   localStorage.removeItem('homeway.app.v27');
-  location.reload();
+  settings = structuredClone(defaults);
+  applyTheme('dark');
+  syncPrefButtons('time');
+  syncMaxWalkSelectors(2000);
+  $('budget').value = 30000;
+  renderSaved();
+  runSeoulSearch();
+  toast('초기화되었습니다.');
 });
 
-/* ───────────── 초기 실행 ───────────── */
-(function initApp() {
-  const params = new URLSearchParams(location.search);
-  if (params.get('time') && $('depTime')) {
+/* ───────────── 스포트라이트 인터랙티브 튜토리얼 엔진 ───────────── */
+const TUTORIAL_STORAGE_KEY = 'homeway.tutorial.done.v1';
+const TUTORIAL_STEPS = [
+  {
+    tab: 'home',
+    targetId: 'tutTimeBox',
+    title: '⏱️ 기준 시각 & 원클릭 막차 시뮬레이션',
+    desc: '현재 시각에 맞춰 실시간으로 도착 정보가 자동 갱신됩니다. 상단의 [🚨 막차] 버튼을 누르면 막차 시간대로 고정되어 심야 환승 끊김 여부를 미리 시뮬레이션할 수 있어요.'
+  },
+  {
+    tab: 'home',
+    targetId: 'homeSearch',
+    title: '📍 출발지 · 도착지 검색 및 스왑',
+    desc: '서울 시내 지하철역(1~9호선), 버스 정류장, 건물명을 검색해 출발지와 도착지를 설정하세요. [출발·도착 바꾸기 ⇅]로 왕복 경로도 즉시 전환됩니다.'
+  },
+  {
+    tab: 'home',
+    targetId: 'tutMapBox',
+    title: '🗺️ 수단별 실제 이동 궤적 지도',
+    desc: '지하철 선로(초록), 버스 실도로 궤적(파랑), 택시 경로(주황), 도보 구간(점선)이 지도에 구분되어 표시됩니다. [전체 보기] 버튼으로 전체 동선을 한눈에 확인하세요.'
+  },
+  {
+    tab: 'home',
+    targetId: 'tutOneTapBox',
+    title: '⚡ 원탭 귀가 (현재 위치 ➔ 저장 귀가지)',
+    desc: '집·자취방·본가 버튼을 누르면 현재 GPS 위치를 자동으로 확인해 저장된 귀가지까지의 최적 심야 경로를 한 번에 탐색합니다.'
+  },
+  {
+    tab: 'strategy',
+    targetId: 'conditionBar',
+    title: '🧭 추천 귀가 전략 5선 & 조건 필터',
+    desc: '최소 시간·최소 금액·최소 환승·택시 조건별로 정렬해 비교할 수 있습니다. 각 카드에는 거리비례제·통합환승 할인 요금과 막차 종료 시 도보/택시 전환 대안이 표시됩니다.'
+  },
+  {
+    tab: 'strategy',
+    targetId: 'navigate',
+    title: '📳 마지노선 풀스크린 타이머 & 단계별 진동',
+    desc: '선택한 경로로 알림을 켜면 화면 꺼짐 방지와 함께 🟢 여유 ➔ 🟡 준비(6~15분 전 진동 3회) ➔ 🔴 임박(5분 이하 진동 5회) 색상 전환 알림이 작동합니다.'
+  },
+  {
+    tab: 'chat',
+    targetId: 'tutChatBox',
+    title: '✨ Gemini AI + 서울시 API 심야 귀가 챗봇',
+    desc: '자연어로 출발지·도착지 막차 시간, 올빼미버스(N버스) 노선, 거리비례·환승 할인 요금을 질문하면 서울시 공식 API 데이터와 연동해 즉시 답변해 줍니다.'
+  },
+  {
+    tab: 'group',
+    targetId: 'tutGroupQrPanel',
+    title: '📱 모임·QR 코드 경로 공유 & 마이 설정',
+    desc: '현재 설정한 출발·도착지와 탑승 시각을 QR 코드나 링크로 일행에게 바로 공유하세요. [마이] 탭에서는 테마, 택시비 예산, 막차 종료 시 허용 최대 도보 거리를 맞춤 설정할 수 있습니다.'
+  }
+];
+
+let tutorialIndex = 0;
+
+function positionTutorialSpotlight() {
+  const layer = $('tutorialLayer');
+  if (!layer || layer.classList.contains('hidden')) return;
+
+  const step = TUTORIAL_STEPS[tutorialIndex];
+  const targetEl = step?.targetId ? $(step.targetId) : null;
+  const spotlight = $('tutorialSpotlight');
+  const card = $('tutorialCard');
+  if (!spotlight || !card) return;
+
+  if (!targetEl) {
+    spotlight.style.opacity = '0';
+    card.style.top = '50%';
+    card.style.bottom = 'auto';
+    card.style.transform = 'translate(-50%, -50%)';
+    return;
+  }
+
+  const rect = targetEl.getBoundingClientRect();
+  const pad = 6;
+  const top = Math.max(8, rect.top - pad);
+  const left = Math.max(8, rect.left - pad);
+  const width = Math.min(window.innerWidth - 16, rect.width + pad * 2);
+  const height = Math.max(36, rect.height + pad * 2);
+
+  spotlight.style.opacity = '1';
+  spotlight.style.top = `${top}px`;
+  spotlight.style.left = `${left}px`;
+  spotlight.style.width = `${width}px`;
+  spotlight.style.height = `${height}px`;
+
+  card.style.transform = 'translateX(-50%)';
+  const cardHeight = card.offsetHeight || 210;
+  const spaceBelow = window.innerHeight - (top + height);
+  const spaceAbove = top;
+
+  if (spaceBelow >= cardHeight + 20) {
+    card.style.top = `${top + height + 14}px`;
+    card.style.bottom = 'auto';
+  } else if (spaceAbove >= cardHeight + 20) {
+    card.style.top = `${Math.max(12, top - cardHeight - 14)}px`;
+    card.style.bottom = 'auto';
+  } else {
+    card.style.top = 'auto';
+    card.style.bottom = '20px';
+  }
+}
+
+function renderTutorialStep(idx) {
+  tutorialIndex = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, idx));
+  const step = TUTORIAL_STEPS[tutorialIndex];
+  if (!step) return;
+
+  openTab(step.tab);
+
+  $('tutorialStepBadge').textContent = `STEP ${tutorialIndex + 1} / ${TUTORIAL_STEPS.length}`;
+  $('tutorialTitle').textContent = step.title;
+  $('tutorialDesc').textContent = step.desc;
+
+  const dotsWrap = $('tutorialDots');
+  dotsWrap.replaceChildren();
+  TUTORIAL_STEPS.forEach((_, i) => {
+    dotsWrap.append(node('span', undefined, 'tutorial-dot' + (i === tutorialIndex ? ' on' : '')));
+  });
+
+  $('tutorialPrevBtn').disabled = tutorialIndex === 0;
+  $('tutorialNextBtn').textContent = tutorialIndex === TUTORIAL_STEPS.length - 1 ? '시작하기 ✓' : '다음 →';
+
+  setTimeout(() => {
+    const targetEl = step.targetId ? $(step.targetId) : null;
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setTimeout(positionTutorialSpotlight, 240);
+  }, 80);
+}
+
+function startAppTutorial(idx = 0) {
+  const layer = $('tutorialLayer');
+  if (!layer) return;
+  layer.classList.remove('hidden');
+  renderTutorialStep(idx);
+}
+
+function closeAppTutorial(markSeen = true) {
+  const layer = $('tutorialLayer');
+  if (layer) layer.classList.add('hidden');
+  if (markSeen) {
+    try { localStorage.setItem(TUTORIAL_STORAGE_KEY, '1'); } catch {}
+  }
+  openTab('home');
+}
+
+$('openTutorialBtn')?.addEventListener('click', () => startAppTutorial(0));
+$('restartTutorialMyBtn')?.addEventListener('click', () => startAppTutorial(0));
+$('tutorialCloseBtn')?.addEventListener('click', () => closeAppTutorial(true));
+$('tutorialBackdrop')?.addEventListener('click', () => closeAppTutorial(true));
+$('tutorialPrevBtn')?.addEventListener('click', () => renderTutorialStep(tutorialIndex - 1));
+$('tutorialNextBtn')?.addEventListener('click', () => {
+  if (tutorialIndex >= TUTORIAL_STEPS.length - 1) {
+    closeAppTutorial(true);
+    toast('튜토리얼 완료! 안전한 귀가 되세요 🏠');
+  } else {
+    renderTutorialStep(tutorialIndex + 1);
+  }
+});
+window.addEventListener('resize', positionTutorialSpotlight);
+window.addEventListener('scroll', positionTutorialSpotlight, { passive: true });
+
+/* ───────────── URL 쿼리 파라미터 복원 & 초기 실행 ───────────── */
+(async function initApp() {
+  const params = new URLSearchParams(window.location.search);
+  const qsStart = params.get('s');
+  const qsEnd = params.get('e');
+  const qsTime = params.get('t');
+
+  if (qsTime && /^\d{2}:\d{2}$/.test(qsTime) && $('depTime')) {
     setClockMode(false);
-    $('depTime').value = params.get('time');
+    $('depTime').value = qsTime;
   } else {
     setClockMode(true);
-    if ($('depTime')) $('depTime').value = getNowTimeStr();
   }
+
   renderSaved();
   initHomeMap();
-  runSeoulSearch();
   startRealtimeClockWatcher();
+
+  if (qsStart) {
+    const sp = await resolveSinglePlace(qsStart);
+    if (sp) {
+      places.start = sp;
+      $('start').value = sp.name;
+      $('startResolved').textContent = `✓ ${sp.name}`;
+    }
+  }
+  if (qsEnd) {
+    const ep = await resolveSinglePlace(qsEnd);
+    if (ep) {
+      places.end = ep;
+      $('end').value = ep.name;
+      $('endResolved').textContent = `✓ ${ep.name}`;
+    }
+  }
+
+  await runSeoulSearch();
+
+  let seenTutorial = false;
+  try { seenTutorial = localStorage.getItem(TUTORIAL_STORAGE_KEY) === '1'; } catch {}
+  if (!seenTutorial) {
+    setTimeout(() => startAppTutorial(0), 650);
+  }
 })();
 </script>
 </body>
