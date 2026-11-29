@@ -3976,12 +3976,6 @@ function ensureLeafletReady() {
       zoomControl: false,
       attributionControl: false
     }).setView([37.5326, 126.990], 11);
-
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      subdomains: 'abcd',
-      maxZoom: 19
-    }).addTo(homeLeaflet);
   }
 
   if (!routeLayersGroup) {
@@ -3990,7 +3984,43 @@ function ensureLeafletReady() {
 
   return homeLeaflet;
 }
+function ensureLeafletReady() {
+  if (typeof L === 'undefined') return null;
+  const mapEl = document.getElementById('homeMap');
+  if (!mapEl) return null;
 
+  if (!homeLeaflet) {
+    homeLeaflet = L.map('homeMap', {
+      zoomControl: false,
+      attributionControl: false
+    }).setView([37.5326, 126.990], 11);
+  }
+
+  homeLeaflet.eachLayer(layer => {
+    if (layer instanceof L.TileLayer) {
+      homeLeaflet.removeLayer(layer);
+    }
+  });
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(homeLeaflet);
+
+  if (!routeLayersGroup) {
+    routeLayersGroup = L.layerGroup().addTo(homeLeaflet);
+  }
+
+  return homeLeaflet;
+}
+
+function initHomeMap() {
+  const map = ensureLeafletReady();
+  if (!map) return;
+  setTimeout(() => {
+    if (homeLeaflet) homeLeaflet.invalidateSize();
+  }, 150);
+}
 function initHomeMap() {
   const map = ensureLeafletReady();
   if (!map) return;
