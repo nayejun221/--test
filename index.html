@@ -186,6 +186,17 @@ body.light-theme .toast{background:#1e293b;border-color:#334155;color:#f8fafc}
   font-weight: 700;
   border-radius: inherit;
 }
+
+#strategy {
+  position: relative;
+}
+#strategy .route-loading-overlay {
+  position: fixed;
+  inset: 0 0 70px 0;
+  z-index: 1200;
+  border-radius: 0;
+}
+  
 body.light-theme .route-loading-overlay {
   background: rgba(255, 255, 255, 0.78);
   color: #111827;
@@ -4759,31 +4770,41 @@ if (typeof runSeoulSearch === 'function') {
   };
 }
 
+function createLoadingOverlayElement(id, message) {
+  const overlay = document.createElement('div');
+  overlay.id = id;
+  overlay.className = 'route-loading-overlay';
+  overlay.innerHTML = `<div class="route-spinner"></div><span>${message}</span>`;
+  return overlay;
+}
+
 function setRouteSearchLoading(isLoading, message = '경로를 찾는 중입니다...') {
   const mapWrap = document.querySelector('.home-map-wrap');
+  const strategyTab = $('strategy');
   const searchBtn = $('unifiedSearchAndStrategy');
   if (searchBtn) {
     searchBtn.disabled = isLoading;
   }
 
-  if (!mapWrap) return;
-  let overlay = $('routeLoadingOverlay');
+  const targets = [
+    { container: mapWrap, overlayId: 'routeLoadingOverlayHome' },
+    { container: strategyTab, overlayId: 'routeLoadingOverlayStrategy' }
+  ];
 
-  if (isLoading) {
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'routeLoadingOverlay';
-      overlay.className = 'route-loading-overlay';
-      overlay.innerHTML = `<div class="route-spinner"></div><span id="routeLoadingText">${message}</span>`;
-      mapWrap.appendChild(overlay);
-    } else {
-      overlay.classList.remove('hidden');
-      const txt = $('routeLoadingText');
-      if (txt) txt.textContent = message;
+  targets.forEach(({ container, overlayId }) => {
+    if (!container) return;
+    const existing = $(overlayId);
+    if (isLoading) {
+      if (!existing) {
+        container.appendChild(createLoadingOverlayElement(overlayId, message));
+      } else {
+        const label = existing.querySelector('span');
+        if (label) label.textContent = message;
+      }
+    } else if (existing) {
+      existing.remove();
     }
-  } else if (overlay) {
-    overlay.remove();
-  }
+  });
 }
 
 if (typeof runSeoulSearch === 'function') {
