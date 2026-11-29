@@ -4715,5 +4715,59 @@ renderMyHistory();
   } catch {}
 })();
 </script>
+<script>
+(function forceRestoreLeafletMap() {
+  function bootMap() {
+    // 1. 지도 컨테이너 찾기 (#homeMap 또는 map 포함 id)
+    const mapEl = document.getElementById('homeMap') || document.querySelector('[id*="map" i]');
+    if (!mapEl) return;
+
+    // 2. 세로 높이가 0px이 되지 않도록 강제 확보
+    mapEl.style.display = 'block';
+    mapEl.style.width = '100%';
+    if (mapEl.offsetHeight < 150) {
+      mapEl.style.height = '260px';
+      mapEl.style.minHeight = '260px';
+    }
+
+    // 3. 기존 지도 함수가 있으면 재실행, 없으면 기본 서울 지도 생성
+    if (typeof homeLeaflet !== 'undefined' && homeLeaflet) {
+      homeLeaflet.invalidateSize();
+      if (typeof updateHomeMap === 'function') updateHomeMap();
+    } else if (typeof initHomeMap === 'function') {
+      initHomeMap();
+      setTimeout(() => {
+        if (typeof homeLeaflet !== 'undefined' && homeLeaflet) homeLeaflet.invalidateSize();
+        if (typeof updateHomeMap === 'function') updateHomeMap();
+      }, 200);
+    } else if (window.L && !mapEl._leaflet_id) {
+      const map = L.map(mapEl).setView([37.5665, 126.9780], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+      window.homeLeaflet = map;
+    }
+  }
+
+  // Leaflet JS가 빠져 있으면 동적으로 즉시 로드 후 실행
+  if (typeof window.L === 'undefined') {
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = bootMap;
+    document.head.appendChild(s);
+  } else {
+    bootMap();
+  }
+
+  // 탭 전환 버튼 클릭 시에도 지도 크기 재계산
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('nav, .bottom, [data-tab]')) {
+      setTimeout(() => {
+        if (typeof homeLeaflet !== 'undefined' && homeLeaflet) homeLeaflet.invalidateSize();
+      }, 150);
+    }
+  });
+})();
+</script>
 </body>
 </html>
