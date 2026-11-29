@@ -284,6 +284,15 @@ body.light-theme .tutorial-step-badge{color:#fff}
 .t-btn-prev:disabled{opacity:0.35;cursor:default}
 .t-btn-next{background:var(--yellow);border:0;color:#14170a;border-radius:10px;padding:9px 16px;font-size:12px;font-weight:800}
 body.light-theme .t-btn-next{color:#fff}
+  /* ───────────── 마이 탭 최근 경로 히스토리 ───────────── */
+.history-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
+.history-item:last-child{border-bottom:0;padding-bottom:2px}
+.history-main{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:3px}
+.history-main:hover .history-route{color:var(--yellow)}
+.history-route{font-size:12.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-meta{font-size:10px;color:var(--muted)}
+.history-del{border:0;background:none;color:var(--muted);font-size:13px;padding:6px 8px;border-radius:6px}
+.history-del:hover{color:var(--red);background:rgba(229,83,83,0.12)}
 </style>
 </head>
 <body>
@@ -496,6 +505,14 @@ body.light-theme .t-btn-next{color:#fff}
 <div class="panel" id="tutMyRoutesPanel">
 <div class="between"><h3 style="margin:0">저장 귀가 루트 (원탭 목적지)</h3><button type="button" class="plain" id="editDestination" style="font-size:11px">편집</button></div>
 <div id="myRoutes"></div>
+</div>
+<div class="panel" id="tutMyHistoryPanel">
+<div class="between">
+<h3 style="margin:0">🕒 최근 검색 히스토리</h3>
+<button type="button" class="plain" id="clearHistoryBtn" style="font-size:11px">전체 삭제</button>
+</div>
+<div class="micro" style="margin-top:4px">항목을 누르면 해당 출발·도착지로 즉시 다시 조회합니다.</div>
+<div id="myHistoryList" style="margin-top:8px"></div>
 </div>
 
 <button type="button" class="primary" id="saveSettings">설정 저장하기 <span>✓</span></button>
@@ -4529,6 +4546,134 @@ $('tutorialNextBtn')?.addEventListener('click', () => {
 });
 window.addEventListener('resize', positionTutorialSpotlight);
 
+/* ───────────── 최근 검색 히스토리 (자동 연동 버전) ───────────── */
+const HISTORY_STORAGE_KEY = 'homeway.history.v1';
+const MAX_HISTORY_ITEMS = 10;
+
+function loadRouteHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY));
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRouteHistory(list) {
+  try {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list.slice(0, MAX_HISTORY_ITEMS)));
+  } catch {}
+}
+
+function recordSearchHistory() {
+  const sInput = document.getElementById('start')?.value?.trim();
+  const eInput = document.getElementById('end')?.value?.trim();
+  const sObj = (typeof places !== 'undefined' && places.start) ? places.start : { name: sInput, label: sInput };
+  const eObj = (typeof places !== 'undefined' && places.end) ? places.end : { name: eInput, label: eInput };
+
+  const sName = (typeof cleanPlaceName === 'function') ? cleanPlaceName(sObj.name || sInput) : (sObj.name || sInput || '');
+  const eName = (typeof cleanPlaceName === 'function') ? cleanPlaceName(eObj.name || eInput) : (eObj.name || eInput || '');
+  if (!sName || !eName || sName === eName) return;
+
+  const now = new Date();
+  const dateLabel = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+  const entry = {
+    id: `${sName}->${eName}`,
+    start: { ...sObj, name: sName },
+    end: { ...eObj, name: eName },
+    savedAt: dateLabel
+  };
+
+  const prev = loadRouteHistory().filter(item => item.id !== entry.id);
+  saveRouteHistory([entry, ...prev].slice(0, MAX_HISTORY_ITEMS));
+  renderMyHistory();
+}
+
+function renderMyHistory() {
+  const container = document.getElementById('myHistoryList');
+  if (!container) return;
+  const list = loadRouteHistory();
+  container.replaceChildren();
+
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'micro';
+    empty.textContent = '아직 검색한 경로 기록이 없습니다.';
+    container.append(empty);
+    return;
+  }
+
+  list.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'history-item';
+
+    const mainBtn = document.createElement('button');
+    mainBtn.type = 'button';
+    mainBtn.className = 'history-main';
+
+    const routeSpan = document.createElement('span');
+    routeSpan.className = 'history-route';
+    routeSpan.textContent = `${item.start.name} ➔ ${item.end.name}`;
+
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'history-meta';
+    metaSpan.textContent = `도착지: ${item.end.name} · ${item.savedAt} 조회`;
+
+    mainBtn.append(routeSpan, metaSpan);
+    mainBtn.addEventListener('click', async () => {
+      if (typeof places !== 'undefined') {
+        places.start = { ...item.start };
+        places.end = { ...item.end };
+      }
+      if (document.getElementById('start')) document.getElementById('start').value = item.start.name;
+      if (document.getElementById('end')) document.getElementById('end').value = item.end.name;
+      if (document.getElementById('startResolved')) document.getElementById('startResolved').textContent = `✓ ${item.start.name} 선택됨`;
+      if (document.getElementById('endResolved')) document.getElementById('endResolved').textContent = `✓ ${item.end.name} 선택됨`;
+      if (typeof showTab === 'function') showTab('home');
+      if (typeof toast === 'function') toast(`🕒 [${item.start.name} ➔ ${item.end.name}] 경로를 다시 불러옵니다.`);
+      if (typeof runSeoulSearch === 'function') await runSeoulSearch();
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'history-del';
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', () => {
+      saveRouteHistory(loadRouteHistory().filter(h => h.id !== item.id));
+      renderMyHistory();
+      if (typeof toast === 'function') toast('선택한 히스토리가 삭제되었습니다.');
+    });
+
+    row.append(mainBtn, delBtn);
+    container.append(row);
+  });
+}
+
+document.getElementById('clearHistoryBtn')?.addEventListener('click', () => {
+  saveRouteHistory([]);
+  renderMyHistory();
+  if (typeof toast === 'function') toast('최근 검색 히스토리를 모두 비웠습니다.');
+});
+
+document.getElementById('reset')?.addEventListener('click', () => {
+  localStorage.removeItem(HISTORY_STORAGE_KEY);
+});
+
+if (typeof runSeoulSearch === 'function') {
+  const _origRunSeoulSearch = runSeoulSearch;
+  runSeoulSearch = async function(...args) {
+    const result = await _origRunSeoulSearch.apply(this, args);
+    recordSearchHistory();
+    return result;
+  };
+}
+
+document.getElementById('unifiedSearchAndStrategy')?.addEventListener('click', () => {
+  setTimeout(recordSearchHistory, 600);
+});
+
+renderMyHistory();
 /* ───────────── 초기 실행 ───────────── */
 (async function initApp() {
   initHomeMap();
