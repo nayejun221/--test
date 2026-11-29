@@ -916,7 +916,7 @@ function startRealtimeClockWatcher() {
 const metroFareCache = new Map();
 let lastMetroApiUsed = false;
 
-async function fetchSeoulMetroRealtimeFare(fromStation, toStation) {
+ function fetchSeoulMetroRealtimeFare(fromStation, toStation) {
   const sClean = cleanPlaceName(fromStation).replace(/역+$/, '').trim();
   const eClean = cleanPlaceName(toStation).replace(/역+$/, '').trim();
   if (!sClean || !eClean || sClean === eClean) return null;
@@ -1015,7 +1015,7 @@ function calcDistanceSurcharge(distanceKm) {
   return extra;
 }
 
-async function calculateDetailedTransitFare(legs, apiDistanceMeters = 0) {
+ function calculateDetailedTransitFare(legs, apiDistanceMeters = 0) {
   if (!legs || legs.length === 0) {
     return {
       totalCost: 1550,
@@ -1211,7 +1211,7 @@ const SEOUL_BUS_ROUTES = [
 const shortestPathCache = new Map();
 let lastShortestPathApiUsed = false;
 
-async function fetchSeoulMetroShortestPath(startStation, endStation) {
+ function fetchSeoulMetroShortestPath(startStation, endStation) {
   const sClean = cleanPlaceName(startStation).replace(/역+$/, '').trim();
   const eClean = cleanPlaceName(endStation).replace(/역+$/, '').trim();
   if (!sClean || !eClean || sClean === eClean) return null;
@@ -1312,7 +1312,7 @@ async function fetchSeoulMetroShortestPath(startStation, endStation) {
 /* ───────────── 2. 서울특별시 노선정보조회 서비스 (getBusRouteList + getRoutePath) ───────────── */
 const busRealPathCache = new Map();
 
-async function fetchSeoulBusRealPath(busNumber, startLat, startLng, endLat, endLng) {
+ function fetchSeoulBusRealPath(busNumber, startLat, startLng, endLat, endLng) {
   const numClean = String(busNumber || '').replace(/번$/, '').trim();
   if (!numClean || !startLat || !startLng || !endLat || !endLng) return null;
 
@@ -1369,7 +1369,7 @@ async function fetchSeoulBusRealPath(busNumber, startLat, startLng, endLat, endL
 
 /* ───────────── 3. 보행자 실제 도보 경로(OSRM Foot) ───────────── */
 const walkSegmentCache = new Map();
-async function getRealWalkCoords(lat1, lng1, lat2, lng2) {
+ function getRealWalkCoords(lat1, lng1, lat2, lng2) {
   const dist = calcDistanceMeters(lat1, lng1, lat2, lng2);
   if (dist < 40) return [[lat1, lng1], [lat2, lng2]];
   const key = `${lat1.toFixed(4)},${lng1.toFixed(4)}->${lat2.toFixed(4)},${lng2.toFixed(4)}`;
@@ -3361,6 +3361,62 @@ async function runSeoulSearch() {
   }
 }
 
+function setRouteSearchLoading(isLoading, message = '서울시 대중교통·택시 경로를 찾는 중입니다...') {
+  const mapWrap = document.querySelector('.home-map-wrap');
+  const strategyTab = $('strategy');
+  const searchBtn = $('unifiedSearchAndStrategy');
+  if (searchBtn) searchBtn.disabled = isLoading;
+
+  // 1) 홈 지도 영역 오버레이
+  if (mapWrap) {
+    let homeOverlay = $('routeLoadingOverlayHome');
+    if (isLoading) {
+      if (!homeOverlay) {
+        homeOverlay = document.createElement('div');
+        homeOverlay.id = 'routeLoadingOverlayHome';
+        homeOverlay.className = 'route-loading-overlay';
+        homeOverlay.innerHTML = `<div class="route-spinner"></div><span>${message}</span>`;
+        mapWrap.appendChild(homeOverlay);
+      }
+    } else if (homeOverlay) {
+      homeOverlay.remove();
+    }
+  }
+
+  // 2) 귀가 전략 탭 상단 로딩 카드
+  if (strategyTab) {
+    let stratBox = $('strategyLoadingBox');
+    if (isLoading) {
+      if (!stratBox) {
+        stratBox = document.createElement('div');
+        stratBox.id = 'strategyLoadingBox';
+        stratBox.className = 'panel';
+        stratBox.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;padding:24px;border:1.5px solid var(--yellow);margin:12px 0;font-weight:700;color:var(--yellow)';
+        stratBox.innerHTML = `<div class="route-spinner"></div><span id="strategyLoadingText">${message}</span>`;
+        strategyTab.prepend(stratBox);
+      } else {
+        const txt = $('strategyLoadingText');
+        if (txt) txt.textContent = message;
+      }
+    } else if (stratBox) {
+      stratBox.remove();
+    }
+  }
+}
+
+if (typeof runSeoulSearch === 'function' && !runSeoulSearch._wrappedLoading) {
+  const _baseRunSeoulSearch = runSeoulSearch;
+  runSeoulSearch = async function (...args) {
+    setRouteSearchLoading(true, '서울시 대중교통·택시 경로 탐색 중...');
+    try {
+      return await _baseRunSeoulSearch.apply(this, args);
+    } finally {
+      setRouteSearchLoading(false);
+    }
+  };
+  runSeoulSearch._wrappedLoading = true;
+}
+  
 function applyConditionAndRender() {
   const budget = Number($('budget')?.value ?? 30000);
   const availableTaxiRoutes = rawRoutes.filter(r => r.usesTaxi && r.taxiCost <= budget);
@@ -4435,8 +4491,8 @@ $('fetchRoutes')?.addEventListener('click', () => {
 });
 
 $('unifiedSearchAndStrategy')?.addEventListener('click', () => {
-  runSeoulSearch();
   showTab('strategy');
+  runSeoulSearch();
 });
 
 $('editDestination')?.addEventListener('click', () => {
@@ -4776,35 +4832,6 @@ function createLoadingOverlayElement(id, message) {
   overlay.className = 'route-loading-overlay';
   overlay.innerHTML = `<div class="route-spinner"></div><span>${message}</span>`;
   return overlay;
-}
-
-function setRouteSearchLoading(isLoading, message = '경로를 찾는 중입니다...') {
-  const mapWrap = document.querySelector('.home-map-wrap');
-  const strategyTab = $('strategy');
-  const searchBtn = $('unifiedSearchAndStrategy');
-  if (searchBtn) {
-    searchBtn.disabled = isLoading;
-  }
-
-  const targets = [
-    { container: mapWrap, overlayId: 'routeLoadingOverlayHome' },
-    { container: strategyTab, overlayId: 'routeLoadingOverlayStrategy' }
-  ];
-
-  targets.forEach(({ container, overlayId }) => {
-    if (!container) return;
-    const existing = $(overlayId);
-    if (isLoading) {
-      if (!existing) {
-        container.appendChild(createLoadingOverlayElement(overlayId, message));
-      } else {
-        const label = existing.querySelector('span');
-        if (label) label.textContent = message;
-      }
-    } else if (existing) {
-      existing.remove();
-    }
-  });
 }
 
 if (typeof runSeoulSearch === 'function') {
