@@ -170,6 +170,38 @@ body.light-theme .leaflet-container{background:#f8f9fa}
 body.light-theme .toast{background:#1e293b;border-color:#334155;color:#f8fafc}
 .hidden{display:none!important}
 
+.route-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(11, 17, 23, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: inherit;
+}
+body.light-theme .route-loading-overlay {
+  background: rgba(255, 255, 255, 0.78);
+  color: #111827;
+}
+.route-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255, 185, 24, 0.25);
+  border-top-color: var(--yellow);
+  border-radius: 50%;
+  animation: routeSpin 0.8s linear infinite;
+}
+@keyframes routeSpin {
+  to { transform: rotate(360deg); }
+}
+
 /* 채팅 화면 이탈 방지 & 스크롤 고정 */
 #chat.screen.on{display:flex;flex-direction:column;height:calc(100dvh - 175px);min-height:420px;max-height:680px;overflow:hidden}
 #chat .desc{margin:0 0 10px;font-size:12px;line-height:1.5;flex-shrink:0}
@@ -4727,6 +4759,45 @@ if (typeof runSeoulSearch === 'function') {
   };
 }
 
+function setRouteSearchLoading(isLoading, message = '경로를 찾는 중입니다...') {
+  const mapWrap = document.querySelector('.home-map-wrap');
+  const searchBtn = $('unifiedSearchAndStrategy');
+  if (searchBtn) {
+    searchBtn.disabled = isLoading;
+  }
+
+  if (!mapWrap) return;
+  let overlay = $('routeLoadingOverlay');
+
+  if (isLoading) {
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'routeLoadingOverlay';
+      overlay.className = 'route-loading-overlay';
+      overlay.innerHTML = `<div class="route-spinner"></div><span id="routeLoadingText">${message}</span>`;
+      mapWrap.appendChild(overlay);
+    } else {
+      overlay.classList.remove('hidden');
+      const txt = $('routeLoadingText');
+      if (txt) txt.textContent = message;
+    }
+  } else if (overlay) {
+    overlay.remove();
+  }
+}
+
+if (typeof runSeoulSearch === 'function') {
+  const _baseRunSeoulSearch = runSeoulSearch;
+  runSeoulSearch = async function (...args) {
+    setRouteSearchLoading(true, '서울시 대중교통·택시 경로 탐색 중...');
+    try {
+      return await _baseRunSeoulSearch.apply(this, args);
+    } finally {
+      setRouteSearchLoading(false);
+    }
+  };
+}
+  
 document.getElementById('unifiedSearchAndStrategy')?.addEventListener('click', () => {
   setTimeout(recordSearchHistory, 600);
 });
