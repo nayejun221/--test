@@ -916,7 +916,7 @@ function startRealtimeClockWatcher() {
 const metroFareCache = new Map();
 let lastMetroApiUsed = false;
 
- function fetchSeoulMetroRealtimeFare(fromStation, toStation) {
+async function fetchSeoulMetroRealtimeFare(fromStation, toStation) {
   const sClean = cleanPlaceName(fromStation).replace(/역+$/, '').trim();
   const eClean = cleanPlaceName(toStation).replace(/역+$/, '').trim();
   if (!sClean || !eClean || sClean === eClean) return null;
@@ -1015,7 +1015,7 @@ function calcDistanceSurcharge(distanceKm) {
   return extra;
 }
 
- function calculateDetailedTransitFare(legs, apiDistanceMeters = 0) {
+async function calculateDetailedTransitFare(legs, apiDistanceMeters = 0) {
   if (!legs || legs.length === 0) {
     return {
       totalCost: 1550,
@@ -1211,7 +1211,7 @@ const SEOUL_BUS_ROUTES = [
 const shortestPathCache = new Map();
 let lastShortestPathApiUsed = false;
 
- function fetchSeoulMetroShortestPath(startStation, endStation) {
+async function fetchSeoulMetroShortestPath(startStation, endStation) {
   const sClean = cleanPlaceName(startStation).replace(/역+$/, '').trim();
   const eClean = cleanPlaceName(endStation).replace(/역+$/, '').trim();
   if (!sClean || !eClean || sClean === eClean) return null;
@@ -1312,7 +1312,7 @@ let lastShortestPathApiUsed = false;
 /* ───────────── 2. 서울특별시 노선정보조회 서비스 (getBusRouteList + getRoutePath) ───────────── */
 const busRealPathCache = new Map();
 
- function fetchSeoulBusRealPath(busNumber, startLat, startLng, endLat, endLng) {
+async function fetchSeoulBusRealPath(busNumber, startLat, startLng, endLat, endLng) {
   const numClean = String(busNumber || '').replace(/번$/, '').trim();
   if (!numClean || !startLat || !startLng || !endLat || !endLng) return null;
 
@@ -1369,7 +1369,7 @@ const busRealPathCache = new Map();
 
 /* ───────────── 3. 보행자 실제 도보 경로(OSRM Foot) ───────────── */
 const walkSegmentCache = new Map();
- function getRealWalkCoords(lat1, lng1, lat2, lng2) {
+async function getRealWalkCoords(lat1, lng1, lat2, lng2) {
   const dist = calcDistanceMeters(lat1, lng1, lat2, lng2);
   if (dist < 40) return [[lat1, lng1], [lat2, lng2]];
   const key = `${lat1.toFixed(4)},${lng1.toFixed(4)}->${lat2.toFixed(4)},${lng2.toFixed(4)}`;
@@ -4077,24 +4077,6 @@ function ensureLeafletReady() {
     }).setView([37.5326, 126.990], 11);
   }
 
-  if (!routeLayersGroup) {
-    routeLayersGroup = L.layerGroup().addTo(homeLeaflet);
-  }
-
-  return homeLeaflet;
-}
-function ensureLeafletReady() {
-  if (typeof L === 'undefined') return null;
-  const mapEl = document.getElementById('homeMap');
-  if (!mapEl) return null;
-
-  if (!homeLeaflet) {
-    homeLeaflet = L.map('homeMap', {
-      zoomControl: false,
-      attributionControl: false
-    }).setView([37.5326, 126.990], 11);
-  }
-
   homeLeaflet.eachLayer(layer => {
     if (layer instanceof L.TileLayer) {
       homeLeaflet.removeLayer(layer);
@@ -4113,13 +4095,6 @@ function ensureLeafletReady() {
   return homeLeaflet;
 }
 
-function initHomeMap() {
-  const map = ensureLeafletReady();
-  if (!map) return;
-  setTimeout(() => {
-    if (homeLeaflet) homeLeaflet.invalidateSize();
-  }, 150);
-}
 function initHomeMap() {
   const map = ensureLeafletReady();
   if (!map) return;
@@ -4823,26 +4798,6 @@ if (typeof runSeoulSearch === 'function') {
     const result = await _origRunSeoulSearch.apply(this, args);
     recordSearchHistory();
     return result;
-  };
-}
-
-function createLoadingOverlayElement(id, message) {
-  const overlay = document.createElement('div');
-  overlay.id = id;
-  overlay.className = 'route-loading-overlay';
-  overlay.innerHTML = `<div class="route-spinner"></div><span>${message}</span>`;
-  return overlay;
-}
-
-if (typeof runSeoulSearch === 'function') {
-  const _baseRunSeoulSearch = runSeoulSearch;
-  runSeoulSearch = async function (...args) {
-    setRouteSearchLoading(true, '서울시 대중교통·택시 경로 탐색 중...');
-    try {
-      return await _baseRunSeoulSearch.apply(this, args);
-    } finally {
-      setRouteSearchLoading(false);
-    }
   };
 }
   
