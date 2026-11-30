@@ -327,6 +327,10 @@ body.light-theme .tutorial-step-badge{color:#fff}
 .t-btn-prev:disabled{opacity:0.35;cursor:default}
 .t-btn-next{background:var(--yellow);border:0;color:#14170a;border-radius:10px;padding:9px 16px;font-size:12px;font-weight:800}
 body.light-theme .t-btn-next{color:#fff}
+body.tutorial-open {
+  overflow: hidden !important;
+  touch-action: none;
+}
   /* ───────────── 마이 탭 최근 경로 히스토리 ───────────── */
 .history-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .history-item:last-child{border-bottom:0;padding-bottom:2px}
@@ -4635,19 +4639,21 @@ function renderTutorialStep(idx) {
     });
   }
 
+  const target = $(step.targetId);
+  if (target) {
+    target.scrollIntoView({ behavior: 'instant', block: 'center' });
+  }
+
   requestAnimationFrame(() => {
-    const target = $(step.targetId);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(positionTutorialSpotlight, 240);
-      setTimeout(positionTutorialSpotlight, 420);
-    }
+    positionTutorialSpotlight();
+    setTimeout(positionTutorialSpotlight, 120);
   });
 }
 
 function openTutorial(startIdx = 0) {
   const layer = $('tutorialLayer');
   if (!layer) return;
+  document.body.classList.add('tutorial-open');
   layer.classList.remove('hidden');
   renderTutorialStep(startIdx);
 }
@@ -4655,6 +4661,7 @@ function openTutorial(startIdx = 0) {
 function closeTutorial(markSeen = true) {
   const layer = $('tutorialLayer');
   if (layer) layer.classList.add('hidden');
+  document.body.classList.remove('tutorial-open');
   clearTutorialFocusTarget();
   if (markSeen) {
     try { localStorage.setItem('homeway.tutorial.seen.v1', '1'); } catch {}
