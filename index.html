@@ -563,7 +563,7 @@ body.tutorial-open {
 </div>
 
 <button type="button" class="primary" id="saveSettings">설정 저장하기 <span>✓</span></button>
-<button type="button" class="btn-sub" id="restartTutorialMyBtn" style="width:100%;margin-top:10px">🎓 간단 튜토리얼 다시 보기</button>
+<button type="button" class="btn-sub" id="restartTutorialMyBtn" style="width:100%;margin-top:10px">❓ 간단 튜토리얼 다시 보기</button>
 <button type="button" class="plain" id="reset" style="width:100%;font-size:11px;margin-top:12px">이 기기의 저장 정보 초기화</button>
 <p class="footnote">설정은 이 브라우저에만 저장됩니다.</p>
 </section>
@@ -4680,7 +4680,7 @@ $('tutorialNextBtn')?.addEventListener('click', () => {
     renderTutorialStep(currentTutorialIdx + 1);
   } else {
     closeTutorial(true);
-    toast('튜토리얼을 완료했습니다! 언제든 우측 상단 [🎓 간단 튜토리얼]에서 다시 볼 수 있어요.');
+    toast('튜토리얼을 완료했습니다! 언제든 우측 상단 [❓ 간단 튜토리얼]에서 다시 볼 수 있어요.');
   }
 });
 window.addEventListener('resize', positionTutorialSpotlight);
